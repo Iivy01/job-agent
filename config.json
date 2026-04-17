@@ -1,0 +1,80 @@
+{
+  "companies": [
+    {
+      "name": "快手",
+      "apply_url": "https://campus.kuaishou.cn/recruit/campus/e/#/campus/my-apply",
+      "auth_file": "auth_kuaishou.json",
+      "end_tags": ["已结束", "不合适"],
+      "selectors": {
+        "record_list": ".apply-record-container",
+        "job_title": "h3",
+        "info_items": ".info-item",
+        "status_tag": ".k-campus-process-tag-text",
+        "step_list": ".status-item-container",
+        "step_text": ".status-text",
+        "step_done_class": "processing-over"
+      }
+    },
+    {
+      "name": "字节跳动",
+      "apply_url": "https://jobs.bytedance.com/campus/position/application",
+      "auth_file": "auth_bytedance.json",
+      "end_tags": ["流程终止"],
+      "selectors": null
+    },
+    {
+      "name": "腾讯",
+      "apply_url": "https://join.qq.com/progress.html",
+      "auth_file": "auth_tencent.json",
+      "selectors": null
+    },
+    {
+      "name": "阿里巴巴",
+      "apply_url": "https://talent.alibaba.com/personal/delivery-record",
+      "auth_file": "auth_alibaba.json",
+      "selectors": null
+    },
+    {
+      "name": "美团",
+      "apply_url": "https://zhaopin.meituan.com/web/campus/delivery",
+      "auth_file": "auth_meituan.json",
+      "selectors": null
+    },
+    {
+      "name": "小红书",
+      "apply_url": "https://job.xiaohongshu.com/campus/delivery",
+      "auth_file": "auth_xiaohongshu.json",
+      "selectors": null
+    },
+    {
+      "name": "百度",
+      "apply_url": "https://talent.baidu.com/jobs/center",
+      "auth_file": "auth_baidu.json",
+      "selectors": null
+    },
+    {
+      "name": "蚂蚁集团",
+      "apply_url": "https://talent.antgroup.com/delivery-record",
+      "auth_file": "auth_ant.json",
+      "selectors": null
+    },
+    {
+      "name": "米哈游",
+      "apply_url": "https://campus.mihoyo.com/#/campus/resume/delivery",
+      "auth_file": "auth_mihoyo.json",
+      "selectors": null
+    },
+    {
+      "name": "哔哩哔哩",
+      "apply_url": "https://campus.bilibili.com/campus/delivery",
+      "auth_file": "auth_bilibili.json",
+      "selectors": null
+    },
+    {
+      "name": "滴滴",
+      "apply_url": "https://campus.didiglobal.com/campus/delivery",
+      "auth_file": "auth_didi.json",
+      "selectors": null
+    }
+  ]
+}

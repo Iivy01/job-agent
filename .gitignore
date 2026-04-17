@@ -1,0 +1,22 @@
+# 虚拟环境
+lib/
+bin/
+include/
+pyvenv.cfg
+
+# 登录凭证（绝对不能泄漏）
+auth_*.json
+kuaishou_auth.json
+
+# 个人投递数据
+all_state.json
+kuaishou_state.json
+
+# 页面截图和源码（含个人信息）
+screenshots/
+page_screenshot.png
+page_source.html
+
+# Python缓存
+__pycache__/
+
