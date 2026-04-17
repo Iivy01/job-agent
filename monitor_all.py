@@ -40,17 +40,26 @@ def save_state(state):
         json.dump(state, f, ensure_ascii=False, indent=2)
 
 
+def selectors_ready(sel):
+    """检查必要选择器是否已配置（record_list、job_title、status_tag 不能为 null）"""
+    if not sel:
+        return False
+    required = ["record_list", "job_title", "status_tag"]
+    return all(sel.get(k) for k in required)
+
+
 def check_company(page, company, old_state, new_state):
     """检查单个公司的投递状态"""
     name = company["name"]
     sel = company["selectors"]
+    end_tags = company.get("end_tags", ["已结束", "不合适", "已拒绝", "流程终止"])
 
     print(f"\n--- {name} ---")
 
     records = page.query_selector_all(sel["record_list"])
 
     if not records:
-        print(f"  未找到投递记录（可能登录已过期）")
+        print(f"  未找到投递记录（可能登录已过期，或 record_list 选择器有误）")
         return
 
     for record in records:
@@ -59,25 +68,31 @@ def check_company(page, company, old_state, new_state):
         title = title_el.inner_text().strip() if title_el else "未知岗位"
         key = f"{name}|{title}"
 
-        # 详细信息
-        info_items = record.query_selector_all(sel["info_items"])
-        details = [item.inner_text().strip() for item in info_items]
+        # 详细信息（可选）
+        details = []
+        if sel.get("info_items"):
+            info_els = record.query_selector_all(sel["info_items"])
+            details = [el.inner_text().strip() for el in info_els]
 
         # 状态标签
         tag_el = record.query_selector(sel["status_tag"])
         tag = tag_el.inner_text().strip() if tag_el else "进行中"
 
-        # 流程步骤
-        steps = record.query_selector_all(sel["step_list"])
-        step_info = []
-        for step in steps:
-            text_el = step.query_selector(sel["step_text"])
-            text = text_el.inner_text().strip() if text_el else ""
-            classes = step.get_attribute("class") or ""
-            done = "已过" if sel["step_done_class"] in classes else "未到"
-            step_info.append(f"{text}({done})")
+        # 流程步骤（可选）
+        flow = ""
+        if sel.get("step_list") and sel.get("step_text"):
+            steps = record.query_selector_all(sel["step_list"])
+            step_info = []
+            for step in steps:
+                text_el = step.query_selector(sel["step_text"])
+                text = text_el.inner_text().strip() if text_el else ""
+                if text:
+                    classes = step.get_attribute("class") or ""
+                    done_class = sel.get("step_done_class", "")
+                    done = "已过" if (done_class and done_class in classes) else "未到"
+                    step_info.append(f"{text}({done})")
+            flow = " -> ".join(step_info)
 
-        flow = " -> ".join(step_info)
         new_state[key] = {"tag": tag, "flow": flow, "details": details}
 
         # 比对状态
@@ -91,22 +106,22 @@ def check_company(page, company, old_state, new_state):
                 f"岗位：{title}\n"
                 f"旧状态：{old_tag}\n"
                 f"新状态：{tag}\n"
-                f"流程：{flow}"
+                + (f"流程：{flow}" if flow else "")
             )
-        elif tag in ["已结束", "不合适", "不匹配", "已拒绝", "已终止"]:
-            if not old_tag:
-                notify(
-                    f"岗位已结束\n"
-                    f"公司：{name}\n"
-                    f"岗位：{title}\n"
-                    f"状态：{tag}\n"
-                    f"详情：{'，'.join(details)}\n"
-                    f"建议：尽快投递下一个目标岗位"
-                )
+        elif not old_tag and tag in end_tags:
+            notify(
+                f"岗位已结束\n"
+                f"公司：{name}\n"
+                f"岗位：{title}\n"
+                f"状态：{tag}\n"
+                + (f"详情：{'，'.join(details)}\n" if details else "")
+                + "建议：尽快投递下一个目标岗位"
+            )
 
         print(f"  岗位：{title}")
         print(f"  状态：{tag}")
-        print(f"  流程：{flow}")
+        if flow:
+            print(f"  流程：{flow}")
 
 
 def main():
@@ -116,19 +131,22 @@ def main():
     old_state = load_state()
     new_state = {}
     checked = 0
+    skipped = []
 
     with sync_playwright() as p:
         for company in config["companies"]:
             name = company["name"]
             auth_file = company["auth_file"]
+            sel = company.get("selectors")
 
-            # 跳过未配置选择器的公司
-            if not company.get("selectors"):
+            # 跳过未配置必要选择器的公司
+            if not selectors_ready(sel):
+                skipped.append(name)
                 continue
 
             # 跳过未登录的公司
             if not os.path.exists(auth_file):
-                print(f"\n跳过 {name}：未找到 {auth_file}")
+                print(f"\n跳过 {name}：未找到 {auth_file}，请先运行 login_all.py {name}")
                 continue
 
             try:
@@ -149,6 +167,9 @@ def main():
     save_state(new_state)
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     print(f"\n[{now}] 巡检完毕，共检查 {checked} 家公司")
+    if skipped:
+        print(f"跳过（选择器未配置）：{', '.join(skipped)}")
+        print("运行 python3 explore_all.py <公司名> 可获取选择器建议")
 
 
 if __name__ == "__main__":
